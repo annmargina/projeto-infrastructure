@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expressed
+  namespace: projeto
+  labels:
+    app: expressed
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: expressed
+  template:
+    metadata:
+      labels:
+        app: expressed
+    spec:
+      containers:
+      - name: expressed
+        image: projeto-expressed:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3000
+          name: http
+        env:
+        - name: NODE_ENV
+          value: production
+        - name: BOOTSTORAGE_URL
+          value: http://bootstorage:5000
+        livenessProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        readinessProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+      initContainers:
+      - name: wait-for-bootstorage
+        image: busybox:latest
+        command: ['sh', '-c', 'until nc -z bootstorage 5000; do echo waiting for bootstorage; sleep 2; done']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: expressed
+  namespace: projeto
+  labels:
+    app: expressed
+spec:
+  type: NodePort
+  ports:
+  - port: 3000
+    targetPort: 3000
+    nodePort: 30300
+    protocol: TCP
+    name: http
+  selector:
+    app: expressed

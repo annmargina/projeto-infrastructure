@@ -1,0 +1,36 @@
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: projeto-ingress
+  namespace: projeto
+spec:
+  entryPoints:
+    - web
+  routes:
+    # Backend API routes - no prefix stripping needed (services handle full paths)
+    - match: PathPrefix(`/api/expressed`)
+      kind: Rule
+      services:
+        - name: expressed
+          port: 3000
+    - match: PathPrefix(`/api/express`)
+      kind: Rule
+      services:
+        - name: expressed
+          port: 3000
+    - match: PathPrefix(`/api/happy`)
+      kind: Rule
+      services:
+        - name: happy
+          port: 4000
+    - match: PathPrefix(`/api/bootstorage`)
+      kind: Rule
+      services:
+        - name: bootstorage
+          port: 5000
+    # Frontend route (must be last as it's most general)
+    - match: PathPrefix(`/`)
+      kind: Rule
+      services:
+        - name: vuecalc
+          port: 2000

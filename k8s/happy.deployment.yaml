@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: happy
+  namespace: projeto
+  labels:
+    app: happy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: happy
+  template:
+    metadata:
+      labels:
+        app: happy
+    spec:
+      containers:
+      - name: happy
+        image: projeto-happy:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 4000
+          name: http
+        env:
+        - name: NODE_ENV
+          value: production
+        - name: BOOTSTORAGE_URL
+          value: http://bootstorage:5000
+        livenessProbe:
+          tcpSocket:
+            port: 4000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        readinessProbe:
+          tcpSocket:
+            port: 4000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+      initContainers:
+      - name: wait-for-bootstorage
+        image: busybox:latest
+        command: ['sh', '-c', 'until nc -z bootstorage 5000; do echo waiting for bootstorage; sleep 2; done']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: happy
+  namespace: projeto
+  labels:
+    app: happy
+spec:
+  type: NodePort
+  ports:
+  - port: 4000
+    targetPort: 4000
+    nodePort: 30400
+    protocol: TCP
+    name: http
+  selector:
+    app: happy

@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vuecalc
+  namespace: projeto
+  labels:
+    app: vuecalc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vuecalc
+  template:
+    metadata:
+      labels:
+        app: vuecalc
+    spec:
+      containers:
+      - name: vuecalc
+        image: projeto-vuecalc:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 2000
+          name: http
+        env:
+        - name: NODE_ENV
+          value: production
+        - name: VUE_APP_EXPRESSED_BASE_URL
+          value: /api/express
+        - name: VUE_APP_HAPPY_BASE_URL
+          value: /api/happy
+        - name: VUE_APP_BOOTSTORAGE_BASE_URL
+          value: /api/bootstorage
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 2000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 2000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+      initContainers:
+      - name: wait-for-expressed
+        image: busybox:latest
+        command: ['sh', '-c', 'until nc -z expressed 3000; do echo waiting for expressed; sleep 2; done']
+      - name: wait-for-happy
+        image: busybox:latest
+        command: ['sh', '-c', 'until nc -z happy 4000; do echo waiting for happy; sleep 2; done']
+      - name: wait-for-bootstorage
+        image: busybox:latest
+        command: ['sh', '-c', 'until nc -z bootstorage 5000; do echo waiting for bootstorage; sleep 2; done']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vuecalc
+  namespace: projeto
+  labels:
+    app: vuecalc
+spec:
+  type: ClusterIP
+  ports:
+  - port: 2000
+    targetPort: 2000
+    protocol: TCP
+    name: http
+  selector:
+    app: vuecalc
